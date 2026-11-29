@@ -1,6 +1,8 @@
 /* Tasko — service worker
-   Bump CACHE when index.html changes. */
-const CACHE = 'shop-v2';
+   Bump CACHE when index.html changes.
+   Pages: cache first (opens instantly), refreshed in the background; the new version shows on the next open. */
+const CACHE = 'shop-v3';
+const PREFIX = 'shop-';
 const ASSETS = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -12,7 +14,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.indexOf(PREFIX) === 0 && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -20,17 +22,20 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
 
-  // Pages: network first, so a new version shows up; cache is the offline fallback.
+  // Pages: serve the saved copy at once, then refresh it in the background.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+      caches.open(CACHE).then((cache) => cache.match('./index.html').then((cached) => {
+        const update = fetch(url.pathname, { cache: 'no-cache' }).then((response) => {
+          if (response && response.ok) cache.put('./index.html', response.clone());
           return response;
-        })
-        .catch(() => caches.match('./index.html'))
+        });
+        if (cached) { event.waitUntil(update.catch(() => {})); return cached; }
+        return update.catch(() => cache.match('./index.html'));
+      }))
     );
     return;
   }
