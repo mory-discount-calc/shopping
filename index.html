@@ -251,7 +251,7 @@
   $('theme-light').onclick = function () { setTheme(false); }; $('theme-dark').onclick = function () { setTheme(true); };
   $('lang-ar').onclick = function () { setLang('ar'); }; $('lang-en').onclick = function () { setLang('en'); };
   setTheme(D.getAttribute('data-theme') === 'dark'); setAccent(D.getAttribute('data-accent')); setLang(lang);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(function () {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(function () {}); if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
 })();
 </script>
 <script>document.documentElement.classList.remove('pre')</script>
