@@ -1,7 +1,7 @@
 /* Tasko — service worker
    Bump CACHE when index.html changes.
    Pages: cache first (opens instantly), refreshed in the background; the new version shows on the next open. */
-const CACHE = 'shop-v11';
+const CACHE = 'shop-v12';
 const PREFIX = 'shop-';
 const ASSETS = ['./', './index.html', './manifest.webmanifest'];
 
